@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#123343">
+<title>晴湾 · 码头彩弹战</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body,main{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{font:15px/1.4 system-ui,"Microsoft YaHei",sans-serif;color:#fff;user-select:none;background:#62bdfb}
+main{isolation:isolate;position:relative;touch-action:none;background:linear-gradient(#439ff3,#79d8ff 24%,#c2f2ff 40%,#ffeecd 56%)}
+main.coast{background:linear-gradient(#595892,#c67791 24%,#ffd695 46%,#ffe8c7 59%)}
+canvas{display:block}#world,#overlay,#status,#menu,#danger,#touch{position:absolute;inset:0;width:100%;height:100%}
+#world{touch-action:none;cursor:crosshair}
+#overlay,#status,#danger,#touch{pointer-events:none}
+#danger{background:radial-gradient(ellipse,#fe3e6400 42%,#ff2155bd 115%);opacity:0}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;font-weight:750;cursor:pointer;border:none;background:#0c293de8;border-radius:12px;padding:11px 17px;transition:transform .13s,background .13s;touch-action:none;display:flex;align-items:center;justify-content:center;gap:7px}
+button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+button:hover{transform:translateY(-2px);background:#244a61}button:active{transform:translateY(1px)}
+#menu{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:clamp(27px,5vw,84px);padding-top:clamp(29px,6vh,72px);background:linear-gradient(90deg,#061f368c,transparent 58%),linear-gradient(#04213940,transparent 43%,#09263e16 64%,#041f37a9)}
+#menu.covered{background:#071f39aa;backdrop-filter:blur(5px)}
+h1,h2,p{margin:0}
+#sup{display:inline-flex;align-items:center;gap:8px;letter-spacing:3px;color:#103043;background:#74f6ed;border-radius:5px;padding:6px 11px;font-size:13px;font-weight:900;transform:skewX(-8deg)}
+#heading h1{font-size:clamp(44px,6.2vw,96px);line-height:1.17;letter-spacing:-.04em;font-weight:950;transform:skewX(-7deg);text-shadow:0 5px #133858,0 9px 22px #061e3b33;margin:13px 0}
+#heading em{font-style:normal;color:#ffdb47}
+#sub{max-width:min(540px,94vw);font-weight:600;font-size:clamp(14px,1.27vw,20px);text-shadow:0 2px 6px #08223b}
+#results{display:flex;gap:clamp(12px,3vw,36px);align-items:flex-start;margin-top:20px;font-size:13px;font-weight:650;color:#ccecef;text-shadow:0 2px 5px #09233b}
+#results b{display:block;font-size:clamp(23px,2.4vw,36px);line-height:1.25;color:white;font-weight:900;font-variant-numeric:tabular-nums}
+#results #resultWeak{color:#ffda42}#results small{display:block;font-size:11px}
+#actions{display:grid;gap:15px}
+#select{display:flex;align-items:center;gap:4px;width:max-content;background:#0c243ecf;border-radius:14px;padding:5px}
+#select button{padding:9px 21px;border-radius:10px;background:none;font-size:15px}
+#select button[aria-pressed=true]{background:#fafff6;color:#102d42}
+#scoreline{font-size:14px;color:#d9fafa;letter-spacing:.5px;text-shadow:0 1px 4px #0005}
+#goRow{display:flex;gap:12px;align-items:stretch}
+#start{background:#ffda42;box-shadow:0 4px #d89027;color:#142e3b;font-weight:900;font-size:22px;min-width:244px;padding:14px 24px;justify-content:space-between;border-radius:14px}
+#start:hover{background:#ffe678}
+#start b{font:bold 27px/1 system-ui;letter-spacing:-3px;transform:skewX(-9deg)}
+#retry{background:#18374a}
+#missions{display:grid;gap:8px;max-width:min(650px,94vw)}
+#missionChoices{display:flex;gap:7px;flex-wrap:wrap}
+#missionChoices button{padding:7px 10px;background:#13354bcb;border:1px solid #d9ffff35;font-size:12px;border-radius:9px}
+#missionChoices button[aria-pressed=true]{background:#86ffeb;color:#143148;border-color:#dcfff9}
+#missionBrief{font-size:13px;font-weight:700;color:#ffe482;text-shadow:0 1px 5px #061c31}
+#missionBtn{background:#ffe27a;color:#1b2c40;box-shadow:0 3px #c77c31}
+#missionBtn:hover{background:#fff0a4}
+#missionSummary{margin-top:8px;color:#97ffed;font-size:14px;font-weight:800;text-shadow:0 1px 4px #081d30}
+#objectiveTrack{margin-top:3px;height:4px}#objectiveFill{background:#65f7db}
+#speed{position:absolute;bottom:calc(100% + 7px);left:0;background:#09253ce8;color:#fff;padding:5px 10px;border-radius:8px;font-weight:800;font-size:14px;white-space:nowrap}
+#drive{color:#97ffed;border:1px solid #81efe288;background:#093546ef;font-size:17px;box-shadow:0 4px #082637}
+#drive:hover{background:#125065}
+#drive svg{width:23px;height:23px}#home{background:#15364ee8}
+#patrol{position:absolute;top:17px;left:50%;transform:translateX(-50%);min-width:235px;max-width:63%;padding:9px 19px;display:grid;text-align:center;gap:2px;white-space:nowrap}
+#patrolTitle{font-size:16px;color:#91ffdf;letter-spacing:1px}#patrolStats{font-size:13px;color:#fff;font-variant-numeric:tabular-nums}
+#patrol.blocked #patrolTitle{color:#ffdc56}#patrol.blocked #objectiveFill{background:#ffdc56}
+#interact{position:absolute;bottom:15%;left:50%;transform:translateX(-50%);pointer-events:auto;padding:10px 18px;background:#86ffe1;color:#102d42;border-radius:9px;font-size:14px}
+#touch #brake{right:126px;bottom:32px;width:63px;height:63px;border:2px solid #ffbe85;background:#762938db;font-size:15px}
+#touch #brake:active{background:#df4526}
+main.driving #touch #zoom,main.driving #touch #hop,main.driving #touch #swap{display:none}
+main.driving #touch #refill{bottom:133px;right:45px}
+main.driving #interact{bottom:14%;font-size:13px}
+main.coast:not(.driving) #health{display:none}
+main.coast #notice{top:99px}
+#help{display:flex;align-items:center;gap:13px;flex-wrap:wrap;font-size:13px;font-weight:640;text-shadow:0 2px 5px #082640}
+kbd{font:700 13px/1.26 system-ui;background:#102f4399;box-shadow:inset 0 -2px #0c21386b;border:1px solid #d7faff61;border-radius:6px;display:inline-block;padding:4px 7px;margin-right:4px;color:white}
+#buttons{position:absolute;top:22px;right:22px;display:flex;gap:8px;align-items:center}
+#buttons button{min-height:42px;border:1px solid #fffeef41;padding:8px 13px;font-size:13px;backdrop-filter:blur(7px)}
+#settings[open]{width:min(390px,calc(100vw - 28px));max-height:calc(100% - 24px);padding:22px;display:grid;gap:12px;color:white;background:#09253cf7;touch-action:pan-y}
+#settings::backdrop{background:#0318278c;backdrop-filter:blur(4px)}
+#settings h2{font-size:21px;font-weight:850}
+#settings p{margin-top:3px;color:#cce2e8;font-size:13px}
+#settings .settingLine,#settings footer{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:750}
+#settings footer{border-top:1px solid #ffffff26;padding-top:16px}
+#sensitivityValue{color:#ffda42;font-variant-numeric:tabular-nums}
+#sensitivity{width:100%;margin:0;height:26px;accent-color:#ffda42;touch-action:none}
+#settings label.check{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;min-height:34px;cursor:pointer}
+#invertY{width:18px;height:18px;margin:0;accent-color:#ffda42}
+#resetSettings{background:#25485a;font-size:14px}
+#closeSettings{background:#ffda42;color:#142e3b;min-width:104px}
+#status{padding:22px}
+.panel{background:#09253ce8;border:1px solid #ebffff30;box-shadow:0 5px 19px #081a341f;backdrop-filter:blur(7px);border-radius:16px}
+#waves{position:absolute;top:22px;left:50%;transform:translateX(-50%);display:flex;gap:21px;align-items:center;padding:10px 23px;text-align:center}
+#waves div{font-size:12px;color:#b8dce5;font-weight:650;white-space:nowrap}
+#waves b{display:block;color:white;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+#waves i{height:28px;width:1px;background:#ffffff30}
+#status #count{color:#ffdc56}
+#radar{width:145px;height:145px;border-radius:50%;background:#103147e8;box-shadow:0 2px 14px #001b3238;border:3px solid #fffce7e8}
+#notice,#reloading,#combo,#pointer,#bossBar{position:absolute;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:96%;text-shadow:0 2px 6px #09233b;font-weight:bold}
+#notice{top:109px;font-size:15px;color:#fff;background:#082e3dd6;padding:8px 17px;border-radius:33px}
+#bossBar{top:98px;width:280px;padding:7px 12px 10px;border-radius:12px;font-size:14px;font-variant-numeric:tabular-nums}
+#bossBar .track{height:5px;margin-top:5px;background:#020e1e}
+#bossBar .track i{background:#cc79ff;transform-origin:left}
+#bossBar.alert{background:#a31742f2;border-color:#ffb6b0}
+#bossBar.alert .track i{background:#ffdc4f}
+#bossBar.safe{background:#056457ef}
+#status.alert{box-shadow:inset 0 0 min(6vw,60px) #ff22499c}
+#combo{top:187px;left:96px;font-size:22px;color:#ffdf52;font-weight:900;font-style:italic}
+#combo i{display:block;height:3px;background:#ffdf52;border-radius:2px;box-shadow:0 1px 3px #09233b}
+#reloading{bottom:33%;font-size:15px}
+#pointer{bottom:16px;color:#fff;font-size:12px;background:#132f43c2;padding:7px 12px;border-radius:10px}
+#health,#mag{position:absolute;bottom:24px;display:grid;gap:6px;padding:14px 19px;width:224px}
+#health{left:24px}#mag{right:24px}
+#health strong,#mag strong{display:flex;align-items:center;gap:10px;justify-content:space-between;font-weight:700}
+#health b,#mag b{font-size:28px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
+#health strong span,#mag strong span{color:#d0e8e9;font-size:14px}
+#hptext{color:#59ffcb}#ammo{color:#ffdf4e}
+#mag small{font-size:15px;color:#cfdbdc}
+.track{height:9px;background:#03182780;border-radius:5px;overflow:hidden}
+.track i{display:block;width:100%;height:100%;background:#4ef8bc}
+#mm{background:#ffdb48}
+#touch>*{position:absolute;pointer-events:auto;touch-action:none}
+#stick{bottom:25px;left:28px;width:115px;height:115px;border-radius:50%;background:#0b2b425e;box-shadow:inset 0 0 0 2px #fffc}
+#stick i{position:absolute;top:32px;left:32px;width:51px;height:51px;border-radius:50%;background:#fff9}
+#touch button{border-radius:50%;width:46px;height:46px;padding:0;font-size:13px;background:#16314ccc;box-shadow:inset 0 0 0 1px #ffffff66}
+#touch #fire{right:24px;bottom:39px;width:83px;height:83px;background:#ffda42eb;color:#0e2d42;font-size:18px}
+#touch #hop{right:22px;bottom:136px}
+#touch #refill{right:125px;bottom:40px}
+#touch #swap{right:92px;bottom:130px}
+#touch #zoom{right:164px;bottom:100px}
+#error{position:absolute;inset:0;background:#12394d;display:grid;place-items:center;padding:40px}
+@media(max-width:850px){
+ #buttons{top:13px;right:13px;gap:5px}#buttons button{font-size:12px;min-height:37px}
+ #waves{top:13px;gap:13px;padding:7px 15px}#waves b{font-size:17px}
+ #radar{width:104px;height:104px}#status{padding:14px}
+ #health,#mag{bottom:14px;width:161px;padding:10px 13px}
+ #health{left:14px}#mag{right:14px}
+ #health strong span,#mag strong span{font-size:12px}
+ #health b,#mag b{font-size:21px}#notice{top:88px}#bossBar{top:82px}
+ #combo{top:126px;left:66px}
+ #select button{padding:7px 16px;font-size:14px}#start{font-size:19px;min-width:208px;padding:11px 17px}
+}
+@media(pointer:coarse){
+ #health,#mag{bottom:auto;top:65px;width:144px;padding:8px 11px;gap:5px}
+ #health{left:calc(50% - 147px)}#mag{right:calc(50% - 147px)}
+ #health b,#mag b{font-size:19px}#health strong span,#mag strong span{font-size:12px}
+ #notice,#bossBar{top:128px;font-size:12px}
+ #touch #fire,#touch button{user-select:none}
+}
+@media(max-width:600px){
+ #menu{padding:22px 18px 30px}#sup{letter-spacing:1.6px;font-size:11px}
+ #heading h1{font-size:44px;margin:12px 0}#actions{gap:11px}
+ #sub{max-width:90vw;font-size:14px}
+ #help{font-size:12px;gap:6px}
+ #waves{top:11px;padding:7px 10px;gap:9px}
+ #waves div{font-size:11px}#waves b{font-size:15px}
+ #radar{width:72px;height:72px}
+ #buttons{right:8px;top:10px;flex-direction:column}
+ #buttons button{font-size:11px;padding:6px 9px;min-height:35px}
+ #status{padding:10px 7px}
+ #health,#mag{top:90px;bottom:auto;left:auto;width:135px;padding:7px 11px}
+ #health{left:calc(50% - 138px)}#mag{right:calc(50% - 138px)}
+ #notice,#bossBar{top:151px;font-size:12px}#combo{font-size:17px;top:204px;left:50%}
+ #stick{bottom:23px;left:15px;scale:.84;transform-origin:left bottom}
+ #pointer{bottom:22%;font-size:11px}#goRow{gap:7px}#retry{font-size:13px;padding:8px 12px}
+ #touch #fire{right:12px;bottom:22px;width:73px;height:73px}
+ #touch #refill{right:100px;bottom:28px}#touch #hop{right:12px;bottom:108px}#touch #swap{right:75px;bottom:103px}#touch #zoom{right:137px;bottom:84px}
+}
+@media(max-height:530px){
+ #results{margin-top:8px;font-size:11px}#results b{font-size:19px}
+ #menu{padding:17px 21px}#actions{gap:9px}#heading h1{font-size:39px;margin:6px 0}
+ #help{font-size:12px;gap:10px}#start{padding:8px 15px;font-size:17px}#scoreline{font-size:12px}
+ #select button{font-size:13px;padding:5px 12px}#sub{font-size:13px}#sup{font-size:10px}
+ #radar{width:78px;height:78px}#waves{top:7px;gap:10px;padding:5px 12px}
+ #waves div{font-size:10px}#waves b{font-size:14px}
+ #health,#mag{padding:6px 10px;width:140px}
+ #combo{top:97px;left:52px;font-size:15px}#reloading{bottom:25%}
+ #stick{scale:.82;left:9px;bottom:9px}
+ #pointer{display:none}
+ #notice,#bossBar{top:60px;font-size:12px;padding:5px 10px}
+ #bossBar{width:216px}#bossBar .track{height:4px;margin-top:3px}
+}
+@media(max-height:355px){
+ #menu{padding:13px 18px}#heading h1{font-size:34px;margin:4px 0}
+ #actions{gap:7px}#menu.covered #help{display:none}
+}
+@media(pointer:coarse) and (max-height:530px){
+ #health,#mag{top:7px;width:136px;bottom:auto}
+ #health{left:auto;right:calc(50% + 98px)}#mag{right:auto;left:calc(50% + 98px)}
+ #buttons{top:8px;right:8px;flex-direction:column}
+ #buttons button{padding:5px 9px;min-height:35px}
+ #radar{width:70px;height:70px}#status{padding:8px}
+ #combo{top:86px;left:44px}
+}
+@media(pointer:coarse) and (max-height:530px) and (max-width:690px){
+ #health,#mag{width:100px}#health strong span,#mag strong span{display:none}
+ #health strong,#mag strong{justify-content:center}
+ #radar{width:58px;height:58px}#buttons button{font-size:11px}
+}
+@media(pointer:coarse) and (max-height:530px) and (max-width:540px){
+ #health,#mag{top:58px;width:120px}#health{right:calc(50% + 5px)}#mag{left:calc(50% + 5px)}
+ #notice,#bossBar{top:114px}
+}
+#mag strong div,#mag strong span{white-space:nowrap}
+@media(max-width:600px),(pointer:coarse){
+ #mag strong,#health strong{gap:5px}
+ #mag strong span{font-size:11px}
+ #mag small{font-size:12px}
+ #mag b{font-size:18px}
+ #health,#mag{padding:8px 9px}
+}
+@media(max-width:375px){
+ #radar{width:60px;height:60px}
+ #waves{padding:6px;gap:6px}
+ #buttons{right:5px}
+ #buttons button{padding:6px}
+}
+@media(max-width:600px),(max-height:530px){
+ #drive,#home,#retry,#missionBtn{padding:8px 11px;font-size:13px}#drive svg{width:18px;height:18px}
+ #start{min-width:156px}#goRow{gap:8px}#patrol{top:9px;min-width:160px;padding:6px 12px}
+ #patrolTitle{font-size:13px}#patrolStats{font-size:11px}
+ #interact{font-size:12px;bottom:24%;padding:9px 12px}
+}
+@media(max-width:600px) and (min-height:531px){
+ main.coast #notice{top:152px}main.coast #mag{right:calc(50% - 68px)}
+ main.driving #health{left:calc(50% - 138px)}main.driving #mag{right:calc(50% - 138px)}
+ main.coast #interact,main.driving #interact{bottom:31%}
+}
+@media(max-height:530px){
+ main.coast #notice{top:66px}main.coast #patrol{width:174px;padding:5px}
+}
+@media(max-width:365px){#drive svg{display:none}#goRow{gap:5px}#start{min-width:136px;font-size:16px}#home,#retry{padding:7px}}
+@media(pointer:coarse),(max-width:600px){
+ #speed{bottom:auto;top:calc(100% + 3px);font-size:11px;padding:4px 7px}
+ #patrol{top:5px;min-width:174px;padding:4px 8px}#patrolTitle{font-size:13px;letter-spacing:0}#patrolStats{font-size:11px}
+ main.coast #notice{top:135px}
+}
+@media(max-width:600px){
+ #actions{width:100%}#missionChoices{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+ #missionChoices button{padding:8px 1px;font-size:12px}#missionBrief{font-size:12px}
+ #goRow{flex-wrap:wrap}#goRow button{font-size:13px;padding:8px 10px}#goRow #start{font-size:16px;min-width:124px}
+ #goRow #missionBtn{flex-basis:100%}#drive svg{display:none}
+ main.coast #notice{top:151px}main.driving #touch #refill{right:26px;bottom:108px}
+ #touch #brake{right:109px;bottom:27px}
+}
+@media(max-height:530px){
+ #menu{padding:13px 18px}#actions{gap:7px}#missions{gap:5px}
+ #missionChoices button{padding:6px 9px}#missionBrief{font-size:12px}
+ #menu.covered #help,#menu.covered #sup{display:none}
+ #menu.covered #heading h1{font-size:32px;margin:0 0 4px}
+ #menu.covered #missionSummary{margin-top:3px;font-size:12px}
+ #patrol{top:5px;min-width:172px;padding:3px 7px;gap:1px}
+ #patrolTitle{font-size:13px;letter-spacing:0}#patrolStats{font-size:11px}
+ main.coast #notice{top:65px}
+}
+@media(max-height:355px){
+ #menu #sup,#menu #help,#menu #scoreline{display:none}
+ #menu #heading h1{font-size:30px}#goRow #missionBtn{flex-basis:auto}
+ #missionChoices{display:flex}#goRow button{padding:7px 9px}
+}
+@media(pointer:coarse) and (max-height:530px){
+ #speed{left:auto;right:0}#patrol{width:174px}
+ main.driving #notice{max-width:45%;font-size:11px}
+}
+</style>
+<link rel="stylesheet" href="harbour.css">
+</head>
+<body>
+<main>
+<canvas id="world" aria-label="晴湾码头 3D 彩弹竞技场"></canvas>
+<div id="danger"></div>
+<canvas id="overlay"></canvas>
+<section id="status" hidden>
+ <canvas id="radar" width="304" height="304" aria-label="雷达。白色箭头是你，粉点是快速机，紫点是守卫，红圈是攻击范围，绿色十字是补给。"></canvas>
+ <div id="waves" class="panel"><div>波次<b id="wave"></b></div><i></i><div>剩余对手<b id="count"></b></div><i></i><div>得分<b id="score"></b></div></div>
+ <div id="patrol" class="panel" hidden><b id="patrolTitle"></b><span id="patrolStats"></span><div class="track" id="objectiveTrack" hidden><i id="objectiveFill"></i></div></div>
+ <button id="bagBtn" hidden>背包</button><div id="district" hidden></div>
+ <div id="bossBar" class="panel" hidden><span id="bossText"></span><div class="track"><i id="bossHP"></i></div></div>
+ <div id="notice" role="status"></div><div id="combo" hidden><span id="comboCount"></span><i id="comboTime"></i></div><div id="reloading"></div><div id="pointer" hidden></div>
+ <div id="health" class="panel"><span id="speed" hidden></span><strong><span id="hpLabel">＋ 生命</span><b id="hptext"></b></strong><div class="track"><i id="hp"></i></div></div>
+ <div id="mag" class="panel"><strong><span id="gun"></span><div><b id="ammo"></b> <small id="cap"></small></div></strong><div class="track"><i id="mm"></i></div></div>
+</section>
+<div id="touch" hidden><div id="stick"><i></i></div><button id="fire">开火</button><button id="hop">跳跃</button><button id="refill">换弹</button><button id="swap">切枪</button><button id="zoom">瞄准</button><button id="brake" hidden>刹车</button><button id="posture">蹲伏</button><button id="perspective">视角</button></div>
+<button id="searchBtn" hidden>搜索物资</button>
+<button id="interact" hidden>下车</button>
+<section id="menu">
+ <div id="heading"><span id="sup">SUNBAY　/　晴湾港</span>
+  <h1 id="title">码头<em>彩弹战</em></h1><p id="sub"></p>
+  <p id="missionSummary" hidden></p>
+  <p id="payout" hidden></p>
+  <div id="results" hidden>
+   <div>击退<b id="resultTags"></b></div><div>最高连击<b id="resultChain"></b></div>
+   <div>弱点命中<b id="resultWeak"></b></div><div>弹丸命中率<b id="resultAccuracy"></b><small id="resultHits"></small></div>
+  </div>
+ </div>
+  <div id="actions">
+   <div id="depot"><button id="armoryBtn">武器库</button><button id="stockBtn">个人仓库</button><span id="account"></span></div>
+   <div id="scoreline"></div>
+   <div id="missions"><div id="missionChoices"><button data-mission="waves">四波防卫</button><button data-mission="capture">区域夺控</button><button data-mission="destroy">信标摧毁</button><button data-mission="escort">车队护送</button><button data-mission="raid">搜集撤离</button></div><p id="missionBrief"></p></div>
+   <div id="select"><button data-level="0">轻松</button><button data-level="1">标准</button><button data-level="2">挑战</button></div>
+  <div id="goRow"><button id="start"><span id="startText">开始对局</span><b>››</b></button>
+   <button id="drive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l3-6h12l3 6v8H3zM3 10h18M2 9H1m21 0h1M5 18v3m14-3v3M6 14h3m6 0h3"/></svg>自由练习</button>
+    <button id="retry" hidden>重新开始</button><button id="home" hidden>主菜单</button><button id="missionBtn" hidden>开始任务</button>
+  </div>
+  <div id="help"><span><kbd>V</kbd>视角</span><span><kbd>C</kbd>蹲伏 / 滑铲</span><span><kbd>空格</kbd>跳跃 / 翻越</span><span><kbd>F</kbd>搜索</span><span><kbd>B</kbd>背包</span><span><kbd>Q</kbd>切枪</span></div>
+ </div>
+</section>
+<div id="buttons"><button id="pause" hidden>暂停</button><button id="settingsBtn" aria-haspopup="dialog" aria-expanded="false">设置</button><button id="audioBtn">音效开</button></div>
+<div id="error" hidden>请用开启了图形加速的 Chrome 或 Edge 打开本游戏。</div>
+<dialog id="locker" aria-labelledby="lockerTitle">
+ <header><div><small>SUNBAY　/　晴湾后勤</small><h2 id="lockerTitle">武器库</h2></div><b id="balance"></b><button id="lockerClose">完成</button></header>
+ <nav id="lockerTabs"><button data-page="guns">武器改装</button><button data-page="stock">个人仓库</button></nav>
+ <section id="lockerBody"></section><footer id="lockerNote" role="status"></footer>
+</dialog>
+<dialog id="settings" class="panel" aria-labelledby="settingsTitle">
+ <div><h2 id="settingsTitle">操作设置</h2><p>设置同时应用于鼠标和触屏转向</p></div>
+ <label class="settingLine" for="sensitivity"><span>视角灵敏度</span><output id="sensitivityValue">1.00×</output></label>
+ <input id="sensitivity" type="range" min="0.50" max="2.00" step="0.05" value="1" autofocus>
+ <label class="check" for="invertY"><input id="invertY" type="checkbox"><span>反转垂直视角</span></label>
+ <footer><button id="resetSettings">恢复默认</button><button id="closeSettings">完成</button></footer>
+</dialog>
+</main>
+<script src="render.js"></script>
+<script src="dock.js"></script>
+<script src="actors.js"></script>
+<script src="combat.js"></script>
+<script src="patrol.js"></script>
+<script src="missions.js"></script>
+<script src="ranger.js"></script>
+<script src="locker.js"></script>
+<script src="district.js"></script>
+<script src="fx.js"></script>
+<script src="input.js"></script>
+</body>
+</html>
